@@ -1,7 +1,6 @@
 import os
 import requests
 from bs4 import BeautifulSoup 
-from datetime import datetime, timezone
 
 canal = os.environ["NTFY_CANAL"]
 
@@ -32,10 +31,10 @@ if len(lignes) == 0:
     envoyer("⚠️ Bot FP : 0 groupe trouvé, le site a peut-être changé")
     exit()
 
-maintenant = datetime.now(timezone.utc)
-print("Heure UTC :", maintenant.hour, "h", maintenant.minute)
+signe_de_vie = os.environ.get("SIGNE_DE_VIE", "false") == "true"
+print("Run signe de vie :", signe_de_vie)
 
-if maintenant.hour == 17 and maintenant.minute < 30:
+if signe_de_vie:
     envoyer(f"✅ Bot FP en vie : {len(lignes)} groupes lus, tout roule")
 
 print("Nombre de lignes trouvées :", len(lignes))

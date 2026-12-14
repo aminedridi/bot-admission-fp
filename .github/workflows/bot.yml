@@ -2,7 +2,10 @@ name: Bot Admission FP
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    # Surveillance aux 30 min, hors des heures piles (GitHub saute souvent les crons a :00 et :30)
+    - cron: "7,37 * * * *"
+    # Signe de vie une fois par jour : 17:13 UTC = 12:13 a Montreal l'hiver (13:13 l'ete)
+    - cron: "13 17 * * *"
   workflow_dispatch:
 
 jobs:
@@ -17,3 +20,5 @@ jobs:
       - run: python bot.py
         env:
           NTFY_CANAL: ${{ secrets.NTFY_CANAL }}
+          # "true" si c'est le run signe de vie de midi ou un lancement manuel (Run workflow)
+          SIGNE_DE_VIE: ${{ github.event.schedule == '13 17 * * *' || github.event_name == 'workflow_dispatch' }}
