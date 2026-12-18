@@ -5,15 +5,52 @@ on:
     - cron: "*/30 * * * *"
   workflow_dispatch:
 
+# Jamais deux runs en meme temps (sinon l'etat se marche dessus)
+concurrency:
+  group: bot-admission-fp
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write # pour garder le cron actif (voir derniere etape)
+
 jobs:
   surveiller:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+          cache: pip
+
+      # Memoire du bot entre les runs: quels groupes ont deja ete signales,
+      # heartbeat du jour, probleme en cours. Evite le spam toutes les 30 min.
+      - name: Restaurer l'etat
+        uses: actions/cache/restore@v6
+        with:
+          path: etat
+          key: etat-${{ github.run_id }}
+          restore-keys: etat-
+
       - run: pip install -r requirements.txt
+
       - run: python bot.py
         env:
           NTFY_CANAL: ${{ secrets.NTFY_CANAL }}
+
+      - name: Sauver l'etat
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: etat
+          key: etat-${{ github.run_id }}
+
+      # Repo public: GitHub desactive les crons apres 60 jours sans activite.
+      # Re-activer le workflow a chaque run remet le compteur a zero.
+      - name: Garder le cron en vie
+        if: always()
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/bot.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
