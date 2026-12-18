@@ -82,13 +82,15 @@ def parser_groupes(html):
             if cases[0]:
                 ecole_actuelle = cases[0]
             groupe, statut, horaire = cases[1], cases[2], cases[3]
+            debut = cases[4] if len(cases) > 4 else ""
         elif len(cases) == 3 and ecole_actuelle:
             # Cas rowspan: la case ecole n'est pas repetee sur les lignes suivantes
             groupe, statut, horaire = cases
+            debut = ""
         else:
             continue
         groupes.append(
-            {"ecole": ecole_actuelle, "groupe": groupe, "statut": statut, "horaire": horaire}
+            {"ecole": ecole_actuelle, "groupe": groupe, "statut": statut, "horaire": horaire, "debut": debut}
         )
     return len(lignes), groupes
 
@@ -169,7 +171,7 @@ def main(maintenant=None, html=None):
         deja = set(etat.get("ouverts", []))
         for cle, g in ouverts.items():
             if cle not in deja:
-                envoyer(f'🔔 {g["ecole"]} | {g["groupe"]} | {g["statut"]} | {g["horaire"]}')
+                envoyer(f'🔔 {g["ecole"]} | {g["groupe"]} | {g["statut"]} | {g["horaire"]} | debut {g["debut"] or "?"}')
             else:
                 print("Deja signale :", cle)
         for cle in deja - ouverts.keys():
